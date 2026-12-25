@@ -1,4 +1,4 @@
-name: SolarXiao Advanced E22P 2.8.1
+name: SolarXiao Advanced E22P 2.8.4
 on:
   push:
     branches: [main]
@@ -15,7 +15,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: meshtastic/firmware
-          ref: 8e6a88d06f44cad26f1e8d7cd402939ccacb9b4c
+          ref: 24904d026546b3cab49344010a1948474e725d2f
           submodules: recursive
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -112,7 +112,7 @@ jobs:
               lo,hi = min(lo,addr),max(hi,addr+size)
           assert lo == 0x27000
           print("Target: SolarXiao+ Advanced E22P, GPS D6/D7, I2C NFC1/NFC2")
-          print("Base: official v2.8.1.8e6a88d")
+          print("Base: official v2.8.4.24904d0")
           print("Blocks:", len(data)//512)
           print("Application range:", hex(lo), hex(hi))
           print("SHA256:",hashlib.sha256(data).hexdigest())
@@ -193,13 +193,13 @@ jobs:
       - name: Upload ready-to-install USB and BLE files
         uses: actions/upload-artifact@v4
         with:
-          name: SolarXiao-2.8.1-XIAO-NRF-KIT-D0-GPS-USB-BLE
+          name: SolarXiao-2.8.4-XIAO-NRF-KIT-D0-GPS-USB-BLE
           path: release/
           if-no-files-found: error
       - name: Upload firmware and reproducible sources
         uses: actions/upload-artifact@v4
         with:
-          name: SolarXiao-XIAO-NRF-KIT-D0-GPS-2.8.1-USB-and-BLE
+          name: SolarXiao-XIAO-NRF-KIT-D0-GPS-2.8.4-USB-and-BLE
           path: |
             release/
             .pio/build/seeed_xiao_nrf52840_kit/*.uf2
