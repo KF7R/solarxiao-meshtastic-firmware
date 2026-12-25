@@ -1,0 +1,5 @@
+* text=auto
+SHA256SUMS.txt text eol=lf
+*.mt.json text eol=lf
+*.uf2 binary
+*.zip binary
