@@ -1,40 +1,45 @@
-# SolarXiao Advanced E22P — Meshtastic 2.8.4
+# SolarXiao Advanced E22P firmware
 
-Standalone build repository for the SolarXiao Advanced Plus carrier. Firmware reports **XIAO_NRF52_KIT (88)** and build target **seeed_xiao_nrf52840_kit** so clients can recognize it. The application still uses the SolarXiao-specific E22P, GPS, I2C and PA settings.
-
-This repository contains the current SolarXiao Advanced firmware, its build workflow and documentation.
-
-The workflow checks out official Meshtastic commit `24904d026546b3cab49344010a1948474e725d2f` (v2.8.4.24904d0), patches the XIAO kit variant with the SolarXiao settings, and builds `seeed_xiao_nrf52840_kit`.
+Custom Meshtastic firmware for the **SolarXiao Advanced Plus** carrier with an E22P radio.
 
 ## Download
 
-Current build: **2.8.4.24904d0 Beta** (2026-12-25)
+**2.8.4.24904d0 Beta** (2026-12-25), built from [official Meshtastic v2.8.4.24904d0](https://github.com/meshtastic/firmware/releases/tag/v2.8.4.24904d0)
 
-| USB application | Bluetooth application | Checksums |
-| --- | --- | --- |
-| [UF2](firmware-seeed_xiao_nrf52840_kit-2.8.4.24904d0.uf2) | [OTA ZIP](firmware-seeed_xiao_nrf52840_kit-2.8.4.24904d0-ota.zip) | [SHA256SUMS.txt](SHA256SUMS.txt) |
+| Install over | File |
+| --- | --- |
+| USB | [UF2](firmware-seeed_xiao_nrf52840_kit-2.8.4.24904d0.uf2) |
+| Bluetooth | [OTA ZIP](firmware-seeed_xiao_nrf52840_kit-2.8.4.24904d0-ota.zip) (keep it zipped) |
 
-Use GitHub's **Download raw file** button and keep the OTA ZIP intact. [Identity metadata](firmware-seeed_xiao_nrf52840_kit-2.8.4.24904d0.mt.json) is also included.
+Use GitHub's **Download raw file** button. See also [checksums](SHA256SUMS.txt) and [build metadata](firmware-seeed_xiao_nrf52840_kit-2.8.4.24904d0.mt.json).
 
-This build was compiled locally with PlatformIO 6.2.0 from the same patch and verification steps as the workflow below; the local build also used `-fmacro-prefix-map` to keep the build machine's folder path out of the binary. It uses 8 dB PA gain allowance and a 22 dBm chip cap. Flash: 739,200 / 815,104 bytes; static RAM: 97,136 / 248,832 bytes. RF output has not been measured.
+> This build passed compile and file checks but has not been tested on hardware. Try it on a node you can reach by USB first.
 
-### Changes to know about in 2.8.4
+> **Use only the files from this repository.** The firmware reports itself as XIAO_NRF52_KIT (88), target `seeed_xiao_nrf52840_kit`, so an updater may offer the official Seeed XIAO firmware. That version lacks the SolarXiao settings.
 
+## Before you update
+
+- Back up your configuration and keys.
 - New US nodes default to LongTurbo when the region is first picked on the device screen. LongTurbo and LongFast nodes cannot hear each other. Existing presets are kept.
-- Upgrading from 2.7 gives the node a new node number and turns off public position and telemetry broadcasts. Back up keys and configuration first.
-- See the [upstream release notes](https://github.com/meshtastic/firmware/releases/tag/v2.8.4.24904d0).
+- Upgrading from 2.7 gives the node a new node number and turns off public position and telemetry broadcasts.
 
-## Build with GitHub Actions
+## Install over USB
 
-Open [GitHub Actions](https://github.com/KF7R/solarxiao-meshtastic-firmware/actions/workflows/build.yml), select a successful run, and download **SolarXiao-2.8.4-XIAO-NRF-KIT-D0-GPS-USB-BLE**. Extract the outer artifact ZIP. It holds the UF2, the inner `-ota.zip`, metadata, checksums and install notes. Artifacts expire; the files above do not.
+1. Double-tap the XIAO reset button to enter the UF2 bootloader.
+2. Copy the `.uf2` file to the drive that appears and wait for the restart.
+3. Check that the node reports `2.8.4.24904d0`, then check the region, GPS and I2C devices.
 
-A second artifact contains the ELF/HEX, generated board sources, build log and validation record. The workflow verifies XIAO hardware identity, GPS/I2C/PA definitions, UF2 family and address bounds, application-only DFU manifest, S140 7.3.0 requirement (0x0123), CRC16, and application bytes against the HEX/UF2.
+## Install over Bluetooth
 
-Builds run when the workflow changes or via **Run workflow** on main. Compilation and file checks do not establish on-device operation or successful BLE transfer.
+1. Connect in Meshtastic Android and open Firmware Update.
+2. Choose the local/custom firmware option and select the `-ota.zip`.
+3. Keep the phone close and the device powered until it restarts.
+
+The package needs SoftDevice **S140 7.3.0**. If the node does not already report XIAO_NRF52_KIT, install over USB first. If the app cannot finish the update, see the [OTAFIX notes on Nordic DFU apps](https://github.com/oltaco/Adafruit_nRF52_Bootloader_OTAFIX#recommended-ota-dfu-settings); the device appears as `XIAO_DFU` in DFU mode.
 
 ## Wiring
 
-Based on the designer's Advanced Plus schematic dated 2026-10-03:
+From the designer's Advanced Plus schematic dated 2026-10-03:
 
 | Function | XIAO assignment |
 | --- | --- |
@@ -42,38 +47,34 @@ Based on the designer's Advanced Plus schematic dated 2026-10-03:
 | Radio RESET / BUSY | D2 / D3 |
 | Radio SPI SCK / MISO / MOSI | D8 / D9 / D10 |
 | GPS module RX / TX | D6 / D7 |
-| I2C SDA / SCL | logical 30 / 31, NFC1 / NFC2 |
 | GPS enable | D0, active high |
+| I2C SDA / SCL | 30 / 31 (NFC1 / NFC2) |
 
-Radio EN is tied to 3.3 V on the carrier; D5 is not used. DIO2 controls T/RCTRL; DIO3 supplies the 1.8 V TCXO reference. NFC GPIO configuration is enabled. UART GPS starts at 9600 baud with no L76K-specific default. D0 provides active-high GPS enable control: high when active, low during hard sleep. The build patches the upstream GPS enable-pin check to support valid GPIO number zero.
+Radio EN is tied to 3.3 V on the carrier, and D5 is not used. DIO2 switches transmit; DIO3 supplies the 1.8 V TCXO.
 
-U17 GPS connector schematic numbering: 1 D0 (active-high GPS enable), 2 GPS RX (MCU D6), 3 GPS TX (MCU D7), 4 GND, 5 3.3 V. Verify the chosen GPS breakout's supply requirements before using pin 5; connector numbering is not a physical viewing-order diagram.
+| Connector pin | U17 (GPS) | U14 (I2C) |
+| --- | --- | --- |
+| 1 | GPS enable (D0) | GND |
+| 2 | GPS RX (D6) | 3.3 V |
+| 3 | GPS TX (D7) | SDA |
+| 4 | GND | SCL |
+| 5 | 3.3 V | – |
 
-U14 I2C connector numbering: 1 GND, 2 3.3 V, 3 SDA, 4 SCL.
+The Adafruit Ultimate GPS (product 746) connects as EN 1, RX 2, TX 3, GND 4, VIN 5. For other modules, check the supply voltage before using pin 5. These are schematic numbers, so confirm the physical pin order before applying power. GPS runs at 9600 baud and is optional.
 
-The Adafruit Ultimate GPS breakout (product 746) uses all five connections: EN to pin 1, RX to pin 2, TX to pin 3, GND to pin 4, and VIN to pin 5. Its active-high enable matches this build. Verify physical pin orientation before applying power. Firmware can be installed without a GPS; leave fixed position enabled until live GPS coordinates are wanted.
+## Transmit power
 
-## Power and limitations
+The build uses an 8 dB PA gain allowance and a 22 dBm chip limit, from the [published Spicy E22P recipe](https://github.com/ascendr/firmware/blob/cb718ee5ff294739232a5efefd4b53c8f6720af8/variants/nrf52840/seeed_xiao_nrf52840_kit/variant.h).
 
-This build follows the published Spicy E22P configuration: `TX_GAIN_LORA = 8` dB and `SX126X_MAX_POWER = 22` dBm. **Set requested transmit power to 30 dBm for the intended full-power operating point in normal mode**; requested 30 maps to chip drive 22, and requested 18 maps to chip drive 10. Licensed mode bypasses gain correction but retains the 22 dBm cap. The 8 dB allowance comes from the author's configuration, not a calibration of this board. Actual RF output and supply behavior under TX must be measured. Source: [published Spicy E22P recipe](https://github.com/ascendr/firmware/blob/cb718ee5ff294739232a5efefd4b53c8f6720af8/variants/nrf52840/seeed_xiao_nrf52840_kit/variant.h).
+- **Set transmit power to 30 dBm for full power in normal mode.** That drives the chip at 22 dBm; a setting of 18 drives it at 10 dBm.
+- Licensed mode skips the gain correction but keeps the 22 dBm chip limit.
+- These values are not calibrated for this board. Measure the actual RF output and supply behavior.
 
-Lower power settings are not calibrated. The solar charger's status outputs are not connected to the MCU; the inherited XIAO charge detector cannot reliably indicate solar charging. Battery ADC settings remain inherited from the XIAO kit.
+The firmware cannot reliably show solar charging, because the charger's status pins are not connected to the XIAO.
 
-A successful build and UF2 checks establish compilation and file structure, not on-device performance. This 2.8.4 build has not been flashed or tested on hardware, including with a GPS receiver.
+## Build it yourself
 
-## Flash
-
-Back up your configuration first. Double-tap the XIAO reset button to enter its UF2 bootloader and copy only the SolarXiao `.uf2` to the bootloader drive. Reconnect after it restarts, select the appropriate region, enable GPS, and inspect GPS/I2C detection.
-
-## BLE OTA
-
-The verified device bootloader is **0.9.2-OTAFIX2.3-BP1.4**, Board-ID **nRF52840-SeeedXiaoSense-v1**, SoftDevice **S140 7.3.0**. The package targets S140 7.3.0 and starts the application at **0x27000**.
-
-If the node does not already report them, install this application over USB first so the node reports XIAO_NRF52_KIT and the stock XIAO build-target name. For subsequent updates, connect in Meshtastic Android, open Firmware Update, choose the local/custom firmware option and BLE, and select the application `-ota.zip`. Keep the device powered and phone nearby until the update and reboot finish.
-
-Use the custom package from this repository. An official stock XIAO firmware download lacks the SolarXiao-specific settings. The outer GitHub artifact ZIP and OTAFIX bootloader ZIP are not application DFU packages.
-
-If your Android version cannot complete the update, [OTAFIX documents Nordic DFU apps](https://github.com/oltaco/Adafruit_nRF52_Bootloader_OTAFIX#recommended-ota-dfu-settings); the device advertises as `XIAO_DFU` in BLE DFU mode.
+Run the [build workflow](https://github.com/KF7R/solarxiao-meshtastic-firmware/actions/workflows/build.yml), or let it run when the workflow file changes. It patches official Meshtastic commit `24904d026546b3cab49344010a1948474e725d2f` with the SolarXiao settings, builds it and checks the files. The published files were built locally from the same steps, so checksums may differ.
 
 ## References
 
